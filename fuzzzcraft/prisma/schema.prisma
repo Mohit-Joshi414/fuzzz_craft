@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"   // change to "postgresql" for production (see README)
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id               Int      @id @default(autoincrement())
+  slug             String   @unique
+  name             String
+  description      String
+  price            Int
+  category         String
+  images           String   @default("[]")
+  primaryImage     String   @default("")
+  colors           String   @default("[]")
+  dimensions       String   @default("")
+  materials        String   @default("Pipe cleaners")
+  customisable     Boolean  @default(false)
+  prepTime         String   @default("")
+  availability     String   @default("In Stock")
+  featured         Boolean  @default(false)
+  trending         Boolean  @default(false)
+  isNew            Boolean  @default(false)
+  tags             String   @default("[]")
+  seoTitle         String   @default("")
+  seoDescription   String   @default("")
+  published        Boolean  @default(true)
+  views            Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Enquiry {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String   @default("")
+  product   String   @default("")
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
