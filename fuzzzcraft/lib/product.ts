@@ -1,13 +1,12 @@
-import { CATEGORIES } from "./utils";
 // Validates admin product payload and converts it to DB shape. Throws Error(message) on bad input.
-export function toData(b: any) {
+export function toData(b: any, slugs: string[]) {
   const name = String(b.name || "").trim();
   const description = String(b.description || "").trim();
   const price = Math.round(Number(b.price));
   if (name.length < 2) throw new Error("Product name is required.");
   if (description.length < 5) throw new Error("Description is required.");
   if (!Number.isFinite(price) || price < 0) throw new Error("Enter a valid price.");
-  if (!CATEGORIES.some((c) => c.slug === b.category)) throw new Error("Choose a category.");
+  if (!slugs.includes(b.category)) throw new Error("Choose a category.");
   const images: string[] = Array.isArray(b.images) ? b.images : [];
   const arr = (v: any) => (Array.isArray(v) ? v.map(String) : []);
   return {

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { CATEGORIES, COLORS, catLabel, inr } from "@/lib/utils";
+import { COLORS, inr } from "@/lib/utils";
 
 const blank = { name: "", description: "", price: "", category: "bouquets", images: [] as string[], primaryImage: "", colors: [] as string[], dimensions: "", materials: "Pipe cleaners", customisable: false, prepTime: "", availability: "In Stock", featured: false, trending: false, isNew: false, tags: "", seoTitle: "", seoDescription: "", published: true };
 const api = async (url: string, method = "GET", body?: any) => {
@@ -11,7 +11,7 @@ const api = async (url: string, method = "GET", body?: any) => {
 };
 
 export default function Admin() {
-  const [tab, setTab] = useState<"products" | "enquiries" | "social">("products");
+  const [tab, setTab] = useState<"products" | "categories" | "enquiries" | "social">("products");
   const [products, setProducts] = useState<any[]>([]);
   const [form, setForm] = useState<any>(null); // null = list view
   const [editId, setEditId] = useState<number | null>(null);
@@ -19,9 +19,13 @@ export default function Admin() {
   const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const [enq, setEnq] = useState<any[]>([]);
   const [soc, setSoc] = useState<any>({});
+  const [cats, setCats] = useState<any[]>([]);
+  const [newCat, setNewCat] = useState("");
+  const catName = (s: string) => cats.find((c) => c.slug === s)?.label || s;
+  const loadCats = useCallback(() => api("/api/admin/categories").then(setCats).catch((e) => setErr(e.message)), []);
 
   const loadProducts = useCallback(() => api("/api/admin/products").then(setProducts).catch((e) => setErr(e.message)), []);
-  useEffect(() => { loadProducts(); api("/api/admin/enquiries").then(setEnq).catch(() => {}); api("/api/settings").then(setSoc).catch(() => {}); }, [loadProducts]);
+  useEffect(() => { loadProducts(); loadCats(); api("/api/admin/enquiries").then(setEnq).catch(() => {}); api("/api/settings").then(setSoc).catch(() => {}); }, [loadProducts, loadCats]);
   const flash = (m: string) => { setMsg(m); setErr(""); setTimeout(() => setMsg(""), 3000); };
 
   const edit = (p?: any) => {
@@ -59,6 +63,12 @@ export default function Admin() {
   async function del(p: any) { if (!confirm(`Delete "${p.name}"? This can't be undone.`)) return; await api(`/api/admin/products/${p.id}`, "DELETE"); flash("Product deleted."); loadProducts(); }
   async function togglePub(p: any) { await api(`/api/admin/products/${p.id}`, "PUT", { __partial: true, published: !p.published }); loadProducts(); }
   async function saveSocial() { try { await api("/api/admin/settings", "PUT", soc); flash("Social links saved."); } catch (e: any) { setErr(e.message); } }
+  const catApi = async (fn: () => Promise<any>, ok?: string) => { try { await fn(); if (ok) flash(ok); loadCats(); } catch (e: any) { setErr(e.message); } };
+  const addCat = () => catApi(async () => { await api("/api/admin/categories", "POST", { label: newCat }); setNewCat(""); }, "Category added.");
+  const toggleCat = (c: any) => catApi(() => api(`/api/admin/categories/${c.id}`, "PUT", { active: !c.active }), c.active ? "Category hidden from the website." : "Category is now visible.");
+  const renameCat = (c: any) => { const l = prompt("New name for this category", c.label); if (l) catApi(() => api(`/api/admin/categories/${c.id}`, "PUT", { label: l }), "Renamed."); };
+  const delCat = (c: any) => { if (confirm(`Delete category "${c.label}"?`)) catApi(() => api(`/api/admin/categories/${c.id}`, "DELETE"), "Category deleted."); };
+  const moveCat = (i: number, d: number) => { const a = [...cats]; [a[i], a[i + d]] = [a[i + d], a[i]]; catApi(() => Promise.all(a.map((c, n) => api(`/api/admin/categories/${c.id}`, "PUT", { sortOrder: n })))); };
   async function logout() { await api("/api/admin/logout", "POST"); window.location.href = "/admin/login"; }
 
   const shown = products.filter((p) => (!cat || p.category === cat) && (!q || (p.name + p.description + p.tags.join(" ")).toLowerCase().includes(q.toLowerCase())));
@@ -66,9 +76,9 @@ export default function Admin() {
   return (
     <div className="wrap section">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 20 }}>
-        <h1>FuzzzCraft Admin 🌸</h1><button className="btn alt sm" onClick={logout}>Log out</button>
+        <h1 style={{ display: "flex", alignItems: "center", gap: 12 }}><img src="/logo.png" alt="" style={{ width: 52, height: 52, borderRadius: "50%" }} />Admin</h1><button className="btn alt sm" onClick={logout}>Log out</button>
       </div>
-      <div className="tabs">{(["products", "enquiries", "social"] as const).map((t) => <button key={t} className={`chip ${tab === t ? "on" : ""}`} onClick={() => { setTab(t); setForm(null); }}>{t === "social" ? "Social links" : t[0].toUpperCase() + t.slice(1)}{t === "enquiries" ? ` (${enq.length})` : ""}</button>)}</div>
+      <div className="tabs">{(["products", "categories", "enquiries", "social"] as const).map((t) => <button key={t} className={`chip ${tab === t ? "on" : ""}`} onClick={() => { setTab(t); setForm(null); }}>{t === "social" ? "Social links" : t[0].toUpperCase() + t.slice(1)}{t === "enquiries" ? ` (${enq.length})` : ""}</button>)}</div>
       {msg && <div className="ok" role="status" style={{ marginBottom: 14 }}>{msg}</div>}
       {err && <p className="err" role="alert" style={{ marginBottom: 14 }}>{err}</p>}
 
@@ -77,7 +87,7 @@ export default function Admin() {
           <div className="toolbar">
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <input className="field" style={{ width: 220 }} placeholder="Search products…" value={q} onChange={(e) => setQ(e.target.value)} />
-              <select className="field" style={{ width: 170 }} value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}</select>
+              <select className="field" style={{ width: 170 }} value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.label}{c.active ? "" : " (hidden)"}</option>)}</select>
             </div>
             <button className="btn" onClick={() => edit()}>+ Add new product</button>
           </div>
@@ -85,7 +95,7 @@ export default function Admin() {
           {shown.map((p) => (
             <div className="row" key={p.id}>
               <img src={p.primaryImage || "/seed/bouquet.svg"} alt="" />
-              <div className="grow"><b>{p.name}</b><br /><small>{catLabel(p.category)} · {inr(p.price)} · {p.published ? "Published" : "Hidden"}{p.featured ? " · Featured" : ""}{p.trending ? " · Trending" : ""}{p.isNew ? " · New" : ""}</small></div>
+              <div className="grow"><b>{p.name}</b><br /><small>{catName(p.category)} · {inr(p.price)} · {p.published ? "Published" : "Hidden"}{p.featured ? " · Featured" : ""}{p.trending ? " · Trending" : ""}{p.isNew ? " · New" : ""}</small></div>
               <button className="btn alt sm" onClick={() => togglePub(p)}>{p.published ? "Unpublish" : "Publish"}</button>
               <button className="btn alt sm" onClick={() => edit(p)}>Edit</button>
               <button className="btn danger sm" onClick={() => del(p)}>Delete</button>
@@ -99,7 +109,7 @@ export default function Admin() {
           <div><label className="l">Product name *</label><input className="field" value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
           <div><label className="l">Price (₹) *</label><input className="field" type="number" min="0" value={form.price} onChange={(e) => set("price", e.target.value)} /></div>
           <div className="full"><label className="l">Description *</label><textarea className="field" value={form.description} onChange={(e) => set("description", e.target.value)} /></div>
-          <div><label className="l">Category *</label><select className="field" value={form.category} onChange={(e) => set("category", e.target.value)}>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}</select></div>
+          <div><label className="l">Category *</label><select className="field" value={form.category} onChange={(e) => set("category", e.target.value)}>{cats.map((c) => <option key={c.slug} value={c.slug}>{c.label}{c.active ? "" : " (hidden)"}</option>)}</select></div>
           <div><label className="l">Availability</label><select className="field" value={form.availability} onChange={(e) => set("availability", e.target.value)}><option>In Stock</option><option>Made to Order</option><option>Out of Stock</option></select></div>
           <div className="full"><label className="l">Images (you can pick several). Click an image to make it the primary one.</label>
             <input type="file" accept="image/*" multiple onChange={(e) => upload(e.target.files)} />
@@ -119,6 +129,24 @@ export default function Admin() {
         </form>
       )}
 
+      {tab === "categories" && (
+        <div className="panel">
+          <div className="toolbar"><div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <input className="field" style={{ width: 260 }} placeholder="New category name (e.g. Macramé)" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <button className="btn" onClick={addCat}>+ Add category</button></div></div>
+          <p className="sub">Turn a category off to hide it, and its products, from the website. Nothing gets deleted. Use ▲ ▼ to change the menu order.</p>
+          {cats.map((c, i) => (
+            <div className="row" key={c.id}>
+              <div className="grow"><b>{c.label}</b><br /><small>{c.count} product{c.count === 1 ? "" : "s"} · {c.active ? "Visible on website" : "Hidden"}</small></div>
+              <button className="btn alt sm" disabled={i === 0} onClick={() => moveCat(i, -1)} aria-label="Move up">▲</button>
+              <button className="btn alt sm" disabled={i === cats.length - 1} onClick={() => moveCat(i, 1)} aria-label="Move down">▼</button>
+              <button className="btn alt sm" onClick={() => renameCat(c)}>Rename</button>
+              <button className="btn sm" onClick={() => toggleCat(c)}>{c.active ? "Turn off" : "Turn on"}</button>
+              <button className="btn danger sm" onClick={() => delCat(c)}>Delete</button>
+            </div>))}
+        </div>
+      )}
+
       {tab === "enquiries" && (
         <div className="panel">{enq.length === 0 && <p className="sub">No enquiries yet.</p>}
           {enq.map((e) => (
@@ -129,7 +157,7 @@ export default function Admin() {
 
       {tab === "social" && (
         <div className="panel agrid">
-          {["youtube", "instagram", "facebook", "pinterest", "email"].map((k) => <div key={k}><label className="l">{k[0].toUpperCase() + k.slice(1)}</label><input className="field" value={soc[k] || ""} onChange={(e) => setSoc({ ...soc, [k]: e.target.value })} /></div>)}
+          {["youtube", "instagram", "facebook", "pinterest", "meesho", "email"].map((k) => <div key={k}><label className="l">{k[0].toUpperCase() + k.slice(1)}</label><input className="field" value={soc[k] || ""} onChange={(e) => setSoc({ ...soc, [k]: e.target.value })} /></div>)}
           <div className="full"><button className="btn" onClick={saveSocial}>Save links</button></div>
         </div>
       )}

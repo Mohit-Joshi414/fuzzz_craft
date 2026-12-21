@@ -49,6 +49,7 @@ function Contact() {
               <a className="btn green sm" href={waLink()} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
               {s.instagram && <a className="btn alt sm" href={s.instagram} target="_blank" rel="noopener noreferrer">📸 Instagram</a>}
               {s.youtube && <a className="btn alt sm" href={s.youtube} target="_blank" rel="noopener noreferrer">▶️ YouTube</a>}
+              {s.meesho && <a className="btn alt sm" href={s.meesho} target="_blank" rel="noopener noreferrer">🛍️ Meesho</a>}
             </div></div>
           <div className="panel" style={{ background: "var(--peach)" }}><h3>Custom orders</h3>
             <p style={{ marginTop: 8 }}>Have a unique idea in mind? Tell us what you imagine, and we&apos;ll try to bring it to life!</p></div>

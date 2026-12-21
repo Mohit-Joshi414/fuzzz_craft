@@ -6,7 +6,7 @@ export const CATEGORIES = [
   { slug: "home-decor", label: "Home Decor" },
 ];
 export const COLORS = ["Pink", "Red", "Yellow", "Blue", "Purple", "White", "Green", "Multicolour", "Other"];
-export const catLabel = (s: string) => CATEGORIES.find((c) => c.slug === s)?.label || s;
+export const catLabel = (s: string) => CATEGORIES.find((c) => c.slug === s)?.label || s.replace(/-/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const parse = (s: string) => { try { return JSON.parse(s); } catch { return []; } };
 export const shape = (p: any) => ({ ...p, images: parse(p.images), colors: parse(p.colors), tags: parse(p.tags) });

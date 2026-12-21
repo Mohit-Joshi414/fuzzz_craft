@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"   // change to "postgresql" for production (see README)
+  provider = "postgresql"   // use "sqlite","postgresql" only for local-only testing
   url      = env("DATABASE_URL")
 }
 
@@ -47,4 +47,12 @@ model Enquiry {
 model Setting {
   key   String @id
   value String
+}
+
+model Category {
+  id        Int     @id @default(autoincrement())
+  slug      String  @unique
+  label     String
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
 }

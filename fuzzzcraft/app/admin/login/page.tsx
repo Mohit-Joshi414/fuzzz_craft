@@ -10,7 +10,8 @@ export default function Login() {
   return (
     <div className="wrap section" style={{ maxWidth: 460 }}>
       <form className="form" onSubmit={submit}>
-        <h2>Admin login 🔐</h2>
+        <img src="/logo.png" alt="FuzzzCraft" style={{ width: 90, height: 90, borderRadius: "50%", margin: "0 auto" }} />
+        <h2 style={{ textAlign: "center" }}>Admin login 🔐</h2>
         <input className="field" type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input className="field" type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {err && <p className="err" role="alert">{err}</p>}

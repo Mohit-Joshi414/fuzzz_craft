@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
-import { CATEGORIES, COLORS } from "@/lib/utils";
+import { COLORS } from "@/lib/utils";
 
 const PRICES = [["Under ₹200", 0, 199], ["₹200–₹500", 200, 500], ["₹500–₹1,000", 500, 1000], ["Above ₹1,000", 1001, 1e9]] as const;
 const SORTS = [["relevance", "Relevance"], ["newest", "Newest First"], ["oldest", "Oldest First"], ["price-asc", "Price: Low to High"], ["price-desc", "Price: High to Low"], ["trending", "Trending"], ["popular", "Most Popular"]];
@@ -19,6 +19,8 @@ function Shop() {
   const [total, setTotal] = useState(0), [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true), [error, setError] = useState("");
   const [showF, setShowF] = useState(false);
+  const [cats, setCats] = useState<{ slug: string; label: string }[]>([]);
+  useEffect(() => { fetch("/api/categories").then((r) => r.json()).then(setCats).catch(() => {}); }, []);
 
   // react to nav links / search bar changing the URL
   useEffect(() => { setCategory(sp.get("category") || ""); setQ(sp.get("q") || ""); setPage(1); }, [sp]);
@@ -51,7 +53,7 @@ function Shop() {
             <input type="text" placeholder="Name, keyword, category…" value={q} onChange={(e) => change(() => setQ(e.target.value))} />
             <h4>Category</h4>
             <span className={`chip ${!category ? "on" : ""}`} onClick={() => change(() => setCategory(""))}>All</span>
-            {CATEGORIES.map((c) => <span key={c.slug} className={`chip ${category === c.slug ? "on" : ""}`} onClick={() => change(() => setCategory(c.slug))}>{c.label}</span>)}
+            {cats.map((c) => <span key={c.slug} className={`chip ${category === c.slug ? "on" : ""}`} onClick={() => change(() => setCategory(c.slug))}>{c.label}</span>)}
             <h4>Colour</h4>
             {COLORS.map((c) => <span key={c} className={`chip ${colors.includes(c) ? "on" : ""}`} onClick={() => toggleColor(c)}>{c}</span>)}
             <h4>Price</h4>

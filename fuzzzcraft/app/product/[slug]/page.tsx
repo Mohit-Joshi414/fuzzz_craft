@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { catLabel, inr, shape, waLink } from "@/lib/utils";
+import { inr, shape, waLink } from "@/lib/utils";
+import { getCategories, withLabels } from "@/lib/categories";
 import ProductCard from "@/components/ProductCard";
 import Gallery from "./Gallery";
 export const dynamic = "force-dynamic";
@@ -16,18 +17,22 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function ProductPage({ params }: { params: { slug: string } }) {
   const row = await db.product.findUnique({ where: { slug: params.slug } });
   if (!row || !row.published) notFound();
+  const cats = await getCategories();
+  const cat = cats.find((c) => c.slug === row.category);
+  if (cat && !cat.active) notFound();
+  const label = cat?.label || row.category;
   await db.product.update({ where: { id: row.id }, data: { views: { increment: 1 } } });
   const p = shape(row);
-  const related = (await db.product.findMany({ where: { category: p.category, published: true, NOT: { id: p.id } }, take: 4 })).map(shape);
+  const related = withLabels((await db.product.findMany({ where: { category: p.category, published: true, NOT: { id: p.id } }, take: 4 })).map(shape), cats);
   const imgs = p.images.length ? p.images : [p.primaryImage || "/seed/bouquet.svg"];
   const first = p.primaryImage || imgs[0];
   return (
     <div className="wrap section">
-      <div className="crumbs"><Link href="/">Home</Link> / <Link href={`/shop?category=${p.category}`}>{catLabel(p.category)}</Link> / {p.name}</div>
+      <div className="crumbs"><Link href="/">Home</Link> / <Link href={`/shop?category=${p.category}`}>{label}</Link> / {p.name}</div>
       <div className="pd">
         <Gallery images={[first, ...imgs.filter((i: string) => i !== first)]} alt={p.name} />
         <div>
-          <div className="cat-l" style={{ color: "var(--lav-d)", fontWeight: 700 }}>{catLabel(p.category)}</div>
+          <div className="cat-l" style={{ color: "var(--lav-d)", fontWeight: 700 }}>{label}</div>
           <h1 style={{ fontSize: "2.4rem", margin: "4px 0 8px" }}>{p.name}</h1>
           <div className="price" style={{ fontSize: "1.8rem" }}>{inr(p.price)}</div>
           <p style={{ margin: "14px 0" }}>{p.description}</p>

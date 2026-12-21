@@ -13,7 +13,7 @@ export default function ProductCard({ p }: { p: any }) {
         <span className="view">View details</span>
       </div>
       <div className="info">
-        <div className="cat-l">{catLabel(p.category)}</div>
+        <div className="cat-l">{p.categoryLabel || catLabel(p.category)}</div>
         <h3>{p.name}</h3>
         <p>{p.description.length > 80 ? p.description.slice(0, 80) + "…" : p.description}</p>
         <span className="price">{inr(p.price)}</span>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { shape } from "@/lib/utils";
+import { getCategories, withLabels } from "@/lib/categories";
 export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
@@ -12,7 +13,10 @@ export async function GET(req: NextRequest) {
     const sort = sp.get("sort") || "relevance";
     const page = Math.max(1, Number(sp.get("page") || 1)), limit = Math.min(60, Number(sp.get("limit") || 12));
     const featured = sp.get("featured"), trending = sp.get("trending");
-    const rows = (await db.product.findMany({ where: { published: true, ...(category && { category }), ...(featured && { featured: true }), ...(trending && { trending: true }) } })).map(shape);
+    const cats = await getCategories();
+    const active = cats.filter((c) => c.active).map((c) => c.slug);
+    const catWhere = category ? (active.includes(category) ? category : "__none__") : { in: active };
+    const rows = withLabels((await db.product.findMany({ where: { published: true, category: catWhere, ...(featured && { featured: true }), ...(trending && { trending: true }) } })).map(shape), cats);
     let list = rows.filter((p) => p.price >= min && p.price <= max);
     if (colors.length) list = list.filter((p) => p.colors.some((c: string) => colors.includes(c)));
     if (q) {
