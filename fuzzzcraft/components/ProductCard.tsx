@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { catLabel, inr, ratio } from "@/lib/utils";
+import { catLabel, inr } from "@/lib/utils";
 export default function ProductCard({ p }: { p: any }) {
   const img = p.primaryImage || p.images?.[0] || "/seed/bouquet.svg";
   return (
     <Link href={`/product/${p.slug}`} className="card">
-      <div className="im" style={{ aspectRatio: ratio(p.id) }}>
+      <div className="im">
         <img src={img} alt={p.name} loading="lazy" />
         <div className="badges">
           {p.isNew && <span className="badge new">New</span>}

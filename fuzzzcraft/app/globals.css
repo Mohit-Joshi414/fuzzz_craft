@@ -161,3 +161,22 @@ label.l{font-weight:700;font-size:.88rem;display:block;margin-bottom:4px}
 .logo:hover .wm {
     transform: rotate(-3deg) scale(1.04)
 }
+/* show full product images, no cropping */
+.card .im {
+    background: #fff
+}
+
+.card .im img {
+    width: 100%;
+    height: auto;
+    display: block
+}
+
+/* product details page: full image, any shape */
+.gal .main {
+    aspect-ratio: auto;
+    height: auto;
+    max-height: 85vh;
+    object-fit: contain;
+    background: #fff
+}
